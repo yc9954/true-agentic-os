@@ -1,17 +1,19 @@
 // English demo recording (TAO_LANG=en) → 1920×1080 product-demo video.
 //
-// Story (~60s): title card → connect → live fleet → plan a job → machines work
-// → real browser with results → one briefing → split a dataset → closing card.
+// Story (~60s): title → connect → live fleet → plan a briefing job → work
+// → real browser with results → briefing → second example (dataset) → close.
 //
-// The app is recorded alone. Captions live in a band *outside* the app frame so
-// they never cover the UI. A JSON timeline + the raw uncaptioned capture stay in
-// recordings/ so captions can be restyled later without re-recording.
+// The app is recorded alone at the same aspect ratio as the on-screen panel.
+// Captions live in a band below the app so they never cover the UI. A JSON
+// timeline + the raw uncaptioned capture stay in recordings/ so captions can
+// be restyled later without re-recording.
 //
-// VIDEO_ONLY=1   replace only docs/media/demo-short.mp4 + the README demo label
-//                (leave docs/assets alone)
+// VIDEO_ONLY=1  replace only docs/media/demo-short.mp4 + README demo label
+// RESTYLE=1     recompose from recordings/portfolio-raw-latest.webm +
+//               recordings/portfolio-timeline-latest.json (no fleet)
 //
-// Prerequisites: make fleet-down && make fleet-up, make orchestrator, Claude
-// credentials, Playwright Chromium, ffmpeg. Prefer: make portfolio-demo
+// Prerequisites (recording): make fleet-down && make fleet-up, make orchestrator,
+// Claude credentials, Playwright Chromium, ffmpeg. Prefer: make portfolio-demo
 import { chromium } from "playwright";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -30,20 +32,22 @@ const STAGE_MEDIA = path.join(STAGING, "media");
 const STAGE_FRAMES = path.join(STAGING, "frames");
 const STAGE_README = path.join(STAGING, "README.md");
 const VIDEO_ONLY = /^(1|true|yes)$/i.test(String(process.env.VIDEO_ONLY || ""));
+const RESTYLE = /^(1|true|yes)$/i.test(String(process.env.RESTYLE || ""));
 
 for (const dir of [STAGE_ASSETS, STAGE_MEDIA, STAGE_FRAMES, REC]) fs.mkdirSync(dir, { recursive: true });
 fs.copyFileSync(path.join(ROOT, "README.md"), STAGE_README);
 
 const BASE = process.env.BASE ?? "http://127.0.0.1:4000";
-const APP_W = 1600;
-const APP_H = 1000;
+// Match the 1920×1080 product frame's app panel exactly (no letterboxing, no crop).
 const OUT_W = 1920;
 const OUT_H = 1080;
-const CAPTION_H = 168;
-const APP_PAD_X = 80;
-const APP_PAD_TOP = 40;
-const APP_PANEL_W = OUT_W - APP_PAD_X * 2; // 1760
-const APP_PANEL_H = OUT_H - APP_PAD_TOP - CAPTION_H - 28; // ~844
+const CAPTION_H = 156;
+const APP_PAD_X = 48;
+const APP_PAD_TOP = 28;
+const APP_PANEL_W = OUT_W - APP_PAD_X * 2; // 1824
+const APP_PANEL_H = OUT_H - APP_PAD_TOP - CAPTION_H - 20; // 876
+const APP_W = APP_PANEL_W;
+const APP_H = APP_PANEL_H;
 const NODE_IDS = ["node-1", "node-2", "node-3"];
 const containers = {};
 const CAPTION_HOLD_MS = 3200;
@@ -58,15 +62,16 @@ const FG = "#f4f6f8";
 const MUTED = "#9aa3ad";
 const ACCENT = "#2dd4bf";
 
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
 function findFontDir() {
   const home = process.env.HOME || "";
-  const candidates = [
+  for (const dir of [
     "/usr/share/fonts/truetype/macos",
     "/usr/share/fonts/truetype/inter",
     "/Library/Fonts",
     `${home}/Library/Fonts`,
-  ];
-  for (const dir of candidates) {
+  ]) {
     if (fs.existsSync(path.join(dir, "Inter-Regular.ttf")) || fs.existsSync(path.join(dir, "Inter.ttc"))) return dir;
   }
   return null;
@@ -89,8 +94,6 @@ function fontFaceCss() {
 @font-face{font-family:'Inter';src:${url(bold)};font-weight:700;font-style:normal;}
 `;
 }
-
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function api(route, body) {
   const res = await fetch(new URL(route, BASE), {
@@ -166,9 +169,16 @@ function browserTitle(container) {
   }
 }
 
-function browserLoaded(container) {
+/** True once Bing has left the homepage for a results page or a clicked article. */
+function browserShowingResults(container) {
   const title = browserTitle(container);
-  return Boolean(title) && !/^(about:blank|Untitled|New Tab|Chromium)$/i.test(title);
+  if (!title) return false;
+  // Homepage / empty states from agent-browse.mjs (Bing → type → results → click).
+  if (/^(about:blank|Untitled|New Tab|Chromium)$/i.test(title)) return false;
+  if (/^Bing$/i.test(title)) return false;
+  if (/^Search - Microsoft Bing$/i.test(title)) return false;
+  if (/^Microsoft Bing$/i.test(title)) return false;
+  return true;
 }
 
 async function type(loc, text, delay = 14) {
@@ -181,7 +191,7 @@ async function type(loc, text, delay = 14) {
 let videoOriginMs = 0;
 const now = () => Date.now() - videoOriginMs;
 const speedMarks = []; // { tMs, wait }
-const scenes = []; // caption / card / focus events on the *recording* clock
+const scenes = []; // caption events on the recording clock
 
 function markWait(on) {
   speedMarks.push({ tMs: now(), wait: on });
@@ -197,7 +207,7 @@ async function waiting(fn) {
 }
 
 function scene(opts) {
-  scenes.push({ tMs: now(), ...opts });
+  scenes.push({ tMs: now(), kind: "caption", ...opts });
 }
 
 const holdReadable = (ms = CAPTION_HOLD_MS) => sleep(ms);
@@ -285,7 +295,7 @@ async function waitForBriefing(task, { timeout = 300000, label = "briefing" } = 
   );
 }
 
-// ---- Frame HTML (title / closing / caption band) ----------------------------
+// ---- Frame HTML -------------------------------------------------------------
 function esc(s) {
   return String(s)
     .replace(/&/g, "&amp;")
@@ -315,7 +325,7 @@ function captionBandHtml({ step, title, body }) {
   html,body{margin:0;width:${OUT_W}px;height:${OUT_H}px;background:transparent;}
   .band{position:absolute;left:0;right:0;bottom:0;height:${CAPTION_H}px;background:${BG};
     display:flex;align-items:center;justify-content:center;padding:0 ${APP_PAD_X}px;box-sizing:border-box;}
-  .inner{width:100%;max-width:1600px;}
+  .inner{width:100%;max-width:1700px;}
   .step{font-family:${FONT};font-size:15px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;
     color:${ACCENT};margin:0 0 8px;}
   .title{font-family:${FONT};font-size:40px;font-weight:600;letter-spacing:-.025em;line-height:1.15;
@@ -331,10 +341,7 @@ function captionBandHtml({ step, title, body }) {
 }
 
 async function renderHtmlPng(browser, html, outPath, { omitBackground = false } = {}) {
-  const ctx = await browser.newContext({
-    viewport: { width: OUT_W, height: OUT_H },
-    deviceScaleFactor: 1,
-  });
+  const ctx = await browser.newContext({ viewport: { width: OUT_W, height: OUT_H }, deviceScaleFactor: 1 });
   const page = await ctx.newPage();
   await page.setContent(html, { waitUntil: "load" });
   await page.evaluate(async () => {
@@ -354,8 +361,8 @@ function probeDuration(file) {
   );
 }
 
-function buildSpeedSegments(durationMs) {
-  const pts = [{ tMs: 0, wait: false }, ...speedMarks];
+function buildSpeedSegments(durationMs, marks) {
+  const pts = [{ tMs: 0, wait: false }, ...marks];
   const segs = [];
   for (let i = 0; i < pts.length; i++) {
     const start = pts[i].tMs / 1000;
@@ -368,7 +375,6 @@ function buildSpeedSegments(durationMs) {
   const waits = segs.filter((s) => s.wait);
   const holdLen = len(holds);
   const waitLen = len(waits);
-  // Leave room for title (~4s) + closing (~4s) around the live footage.
   const liveBudget = TARGET_VIDEO_S - 8;
   const maxHold = liveBudget - 10;
   if (holdLen > maxHold) for (const s of holds) s.speed = holdLen / maxHold;
@@ -389,62 +395,71 @@ function toOutputTime(segs, tMs) {
   return out;
 }
 
-function writeTimelineJson(durationMs, segs, titleCard, closingCard) {
+function defaultTitleCard() {
+  return {
+    brand: "True Agentic OS",
+    line: "One AI orchestrator runs agents on several computers at once — and you watch every screen.",
+    holdSec: 4.0,
+  };
+}
+
+function defaultClosingCard() {
+  return {
+    brand: "True Agentic OS",
+    line: "Work stays with the machine that has the data. You can see what every agent is doing.",
+    holdSec: 4.0,
+  };
+}
+
+function writeTimelineJson(durationMs, segs, titleCard, closingCard, sceneList) {
   const payload = {
-    version: 2,
+    version: 3,
     recordedAt: new Date().toISOString(),
     appSize: { width: APP_W, height: APP_H },
     outputSize: { width: OUT_W, height: OUT_H },
     captionBandPx: CAPTION_H,
+    appPad: { x: APP_PAD_X, top: APP_PAD_TOP },
     targetSeconds: TARGET_VIDEO_S,
     rawDurationMs: durationMs,
     speedSegments: segs,
+    speedMarks: speedMarks,
     titleCard,
     closingCard,
-    scenes: scenes.map((s) => ({
-      ...s,
+    scenes: sceneList.map((s) => ({
+      kind: s.kind,
+      step: s.step,
+      title: s.title,
+      body: s.body,
+      tMs: s.tMs,
       outSec: toOutputTime(segs, s.tMs),
     })),
   };
   const dest = path.join(STAGING, "timeline.json");
   fs.writeFileSync(dest, JSON.stringify(payload, null, 2));
-  // Durable copy under recordings/ for restyling without a re-record.
   fs.copyFileSync(dest, path.join(REC, `portfolio-timeline-${STAMP}.json`));
   fs.copyFileSync(dest, path.join(REC, "portfolio-timeline-latest.json"));
   return payload;
 }
 
-async function composeVideo(browser, rawWebm, durationMs) {
-  const segs = buildSpeedSegments(durationMs);
-  const titleCard = {
-    brand: "True Agentic OS",
-    line: "One AI director runs agents on several computers at once — and you watch every screen.",
-    holdSec: 4.0,
-  };
-  const closingCard = {
-    brand: "True Agentic OS",
-    line: "Work stays with the machine that has the data. You can see what every agent is doing.",
-    holdSec: 4.0,
-  };
+async function composeVideo(browser, rawWebm, { durationMs, marks, sceneList, titleCard, closingCard, persistTimeline = true }) {
+  const segs = buildSpeedSegments(durationMs, marks);
+  titleCard = titleCard || defaultTitleCard();
+  closingCard = closingCard || defaultClosingCard();
 
   const titlePng = path.join(STAGE_FRAMES, "title.png");
   const closingPng = path.join(STAGE_FRAMES, "closing.png");
   await renderHtmlPng(browser, titleCardHtml(titleCard), titlePng);
   await renderHtmlPng(browser, titleCardHtml(closingCard), closingPng);
 
-  // Caption overlays: full-frame transparent PNGs with only the bottom band drawn.
-  const captionScenes = scenes.filter((s) => s.kind === "caption");
+  const captionScenes = sceneList.filter((s) => s.kind === "caption");
   for (const [i, s] of captionScenes.entries()) {
     s.png = path.join(STAGE_FRAMES, `caption-${String(i).padStart(2, "0")}.png`);
-    await renderHtmlPng(
-      browser,
-      captionBandHtml({ step: s.step, title: s.title, body: s.body }),
-      s.png,
-      { omitBackground: true },
-    );
+    await renderHtmlPng(browser, captionBandHtml({ step: s.step, title: s.title, body: s.body }), s.png, {
+      omitBackground: true,
+    });
   }
 
-  const timeline = writeTimelineJson(durationMs, segs, titleCard, closingCard);
+  if (persistTimeline) writeTimelineJson(durationMs, segs, titleCard, closingCard, sceneList);
 
   // 1) Speed-compress the raw app recording.
   const sped = path.join(STAGING, "app-sped.mp4");
@@ -460,59 +475,62 @@ async function composeVideo(browser, rawWebm, durationMs) {
     );
     execFileSync(
       "ffmpeg",
-      ["-y", "-loglevel", "error", "-i", rawWebm, "-filter_complex", parts.join(";"), "-map", "[outv]", "-r", String(FPS), "-c:v", "libx264", "-pix_fmt", "yuv420p", sped],
+      [
+        "-y",
+        "-loglevel",
+        "error",
+        "-i",
+        rawWebm,
+        "-filter_complex",
+        parts.join(";"),
+        "-map",
+        "[outv]",
+        "-r",
+        String(FPS),
+        "-c:v",
+        "libx264",
+        "-pix_fmt",
+        "yuv420p",
+        sped,
+      ],
       { stdio: "inherit" },
     );
   }
 
-  // 2) Place the app into the 1920×1080 product frame, with optional soft zooms.
+  // 2) Place the app into the 1920×1080 frame (same aspect as the panel — no stretch).
   const framed = path.join(STAGING, "app-framed.mp4");
   {
-    const focusScenes = scenes.filter((s) => s.focus);
-    // Default: fit entire app into the panel.
-    const fit =
-      `scale=${APP_PANEL_W}:${APP_PANEL_H}:force_original_aspect_ratio=decrease,` +
-      `pad=${APP_PANEL_W}:${APP_PANEL_H}:(ow-iw)/2:(oh-ih)/2,setsar=1`;
-
-    // Build a chain that, for each focus window, gently crops toward the region.
-    // Focus coords are in app pixels (APP_W × APP_H).
-    let filter = `[0:v]${fit}[base]`;
-    let last = "base";
-    focusScenes.forEach((s, i) => {
-      const from = toOutputTime(segs, s.tMs);
-      const nextCap = captionScenes.find((c) => c.tMs > s.tMs);
-      const to = nextCap ? toOutputTime(segs, nextCap.tMs) : probeDuration(sped);
-      const f = s.focus;
-      const zoom = s.zoom ?? 1.22;
-      const cropW = Math.min(APP_W, Math.round(APP_W / zoom));
-      const cropH = Math.min(APP_H, Math.round(APP_H / zoom));
-      const cx = Math.round(f.x + f.w / 2);
-      const cy = Math.round(f.y + f.h / 2);
-      const x = Math.max(0, Math.min(APP_W - cropW, cx - cropW / 2));
-      const y = Math.max(0, Math.min(APP_H - cropH, cy - cropH / 2));
-      const lab = `z${i}`;
-      filter +=
-        `;[0:v]crop=${cropW}:${cropH}:${x}:${y},` +
-        `scale=${APP_PANEL_W}:${APP_PANEL_H},setsar=1[${lab}]`;
-      const out = `m${i}`;
-      filter +=
-        `;[${last}][${lab}]overlay=0:0:enable='gte(t,${from.toFixed(3)})*lt(t,${to.toFixed(3)})'[${out}]`;
-      last = out;
-    });
-
-    const bg = `color=c=${BG}:s=${OUT_W}x${OUT_H}:d=${probeDuration(sped).toFixed(3)}:r=${FPS}[bg]`;
-    const ox = APP_PAD_X;
-    const oy = APP_PAD_TOP;
-    filter = `${bg};${filter};[bg][${last}]overlay=${ox}:${oy}:shortest=1,format=yuv420p[outv]`;
-
+    const liveDur = probeDuration(sped);
+    const filter =
+      `color=c=${BG}:s=${OUT_W}x${OUT_H}:d=${liveDur.toFixed(3)}:r=${FPS}[bg];` +
+      `[0:v]scale=${APP_PANEL_W}:${APP_PANEL_H}:force_original_aspect_ratio=decrease,` +
+      `pad=${APP_PANEL_W}:${APP_PANEL_H}:(ow-iw)/2:(oh-ih)/2,setsar=1[app];` +
+      `[bg][app]overlay=${APP_PAD_X}:${APP_PAD_TOP}:shortest=1,format=yuv420p[outv]`;
     execFileSync(
       "ffmpeg",
-      ["-y", "-loglevel", "error", "-i", sped, "-filter_complex", filter, "-map", "[outv]", "-r", String(FPS), "-c:v", "libx264", "-pix_fmt", "yuv420p", framed],
+      [
+        "-y",
+        "-loglevel",
+        "error",
+        "-i",
+        sped,
+        "-filter_complex",
+        filter,
+        "-map",
+        "[outv]",
+        "-r",
+        String(FPS),
+        "-c:v",
+        "libx264",
+        "-pix_fmt",
+        "yuv420p",
+        framed,
+      ],
       { stdio: "inherit" },
     );
   }
 
-  // 3) Overlay caption bands with short fades; they never cover the app panel.
+  // 3) Overlay caption bands with short fades (below the app panel only).
   const captioned = path.join(STAGING, "app-captioned.mp4");
   {
     const liveDur = probeDuration(framed);
@@ -542,21 +560,36 @@ async function composeVideo(browser, rawWebm, durationMs) {
     parts.push(`[${last}]format=yuv420p[outv]`);
     execFileSync(
       "ffmpeg",
-      ["-y", "-loglevel", "error", ...inputs, "-filter_complex", parts.join(";"), "-map", "[outv]", "-r", String(FPS), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-t", String(liveDur), captioned],
+      [
+        "-y",
+        "-loglevel",
+        "error",
+        ...inputs,
+        "-filter_complex",
+        parts.join(";"),
+        "-map",
+        "[outv]",
+        "-r",
+        String(FPS),
+        "-c:v",
+        "libx264",
+        "-pix_fmt",
+        "yuv420p",
+        "-t",
+        String(liveDur),
+        captioned,
+      ],
       { stdio: "inherit" },
     );
   }
 
-  // 4) Title card + live footage + closing card.
+  // 4) Title + live + closing.
   const outMp4 = path.join(STAGE_MEDIA, "demo-short.mp4");
   {
-    const liveDur = probeDuration(captioned);
     const filter =
-      `[0:v]loop=loop=-1:size=1:start=0,trim=duration=${titleCard.holdSec},` +
-      `fps=${FPS},setpts=PTS-STARTPTS,format=yuv420p[title];` +
+      `[0:v]fps=${FPS},setpts=PTS-STARTPTS,format=yuv420p[title];` +
       `[1:v]fps=${FPS},setpts=PTS-STARTPTS,format=yuv420p[live];` +
-      `[2:v]loop=loop=-1:size=1:start=0,trim=duration=${closingCard.holdSec},` +
-      `fps=${FPS},setpts=PTS-STARTPTS,format=yuv420p[closing];` +
+      `[2:v]fps=${FPS},setpts=PTS-STARTPTS,format=yuv420p[closing];` +
       `[title][live][closing]concat=n=3:v=1:a=0,format=yuv420p[outv]`;
     execFileSync(
       "ffmpeg",
@@ -594,7 +627,6 @@ async function composeVideo(browser, rawWebm, durationMs) {
       ],
       { stdio: "inherit" },
     );
-    void liveDur;
   }
 
   const duration = probeDuration(outMp4);
@@ -602,7 +634,7 @@ async function composeVideo(browser, rawWebm, durationMs) {
   if (!(duration >= TARGET_VIDEO_MIN_S - 1 && duration <= TARGET_VIDEO_MAX_S + 2)) {
     throw new Error(`Video length ${duration.toFixed(1)}s is outside ${TARGET_VIDEO_MIN_S}-${TARGET_VIDEO_MAX_S}s`);
   }
-  return { duration, timeline, outMp4 };
+  return { duration, outMp4 };
 }
 
 // ---- Publishing -------------------------------------------------------------
@@ -624,13 +656,13 @@ function labelDemoLink(md, duration) {
 function publishStaging(stageMp4, rawWebm) {
   fs.mkdirSync(MEDIA, { recursive: true });
   fs.copyFileSync(stageMp4, path.join(MEDIA, "demo-short.mp4"));
-  // Keep raw capture + timeline under recordings/ for later restyling.
-  const rawKeep = path.join(REC, `portfolio-raw-${STAMP}.webm`);
-  fs.copyFileSync(rawWebm, rawKeep);
-  fs.copyFileSync(rawWebm, path.join(REC, "portfolio-raw-latest.webm"));
-  console.log("Kept raw capture at", rawKeep);
-
-  if (!VIDEO_ONLY) {
+  if (rawWebm && fs.existsSync(rawWebm)) {
+    const rawKeep = path.join(REC, `portfolio-raw-${STAMP}.webm`);
+    fs.copyFileSync(rawWebm, rawKeep);
+    fs.copyFileSync(rawWebm, path.join(REC, "portfolio-raw-latest.webm"));
+    console.log("Kept raw capture at", rawKeep);
+  }
+  if (!VIDEO_ONLY && !RESTYLE) {
     fs.mkdirSync(ASSETS, { recursive: true });
     for (const name of fs.readdirSync(STAGE_ASSETS)) {
       fs.copyFileSync(path.join(STAGE_ASSETS, name), path.join(ASSETS, name));
@@ -638,10 +670,41 @@ function publishStaging(stageMp4, rawWebm) {
   }
   fs.copyFileSync(STAGE_README, path.join(ROOT, "README.md"));
   console.log(
-    VIDEO_ONLY
-      ? "Published staging → docs/media/demo-short.mp4 + README demo label (assets untouched)"
-      : "Published staging → docs/assets, docs/media/demo-short.mp4, README.md",
+    VIDEO_ONLY || RESTYLE
+      ? "Published → docs/media/demo-short.mp4 + README demo label (assets untouched)"
+      : "Published → docs/assets, docs/media/demo-short.mp4, README.md",
   );
+}
+
+async function restyleFromLatest() {
+  const raw = path.join(REC, "portfolio-raw-latest.webm");
+  const timelinePath = path.join(REC, "portfolio-timeline-latest.json");
+  if (!fs.existsSync(raw)) throw new Error(`Missing ${raw}`);
+  if (!fs.existsSync(timelinePath)) throw new Error(`Missing ${timelinePath}`);
+  const timeline = JSON.parse(fs.readFileSync(timelinePath, "utf8"));
+  const browser = await chromium.launch();
+  try {
+    const { duration, outMp4 } = await composeVideo(browser, raw, {
+      durationMs: timeline.rawDurationMs,
+      marks: timeline.speedMarks || [],
+      sceneList: (timeline.scenes || []).map((s) => ({ ...s, kind: s.kind || "caption" })),
+      titleCard: timeline.titleCard || defaultTitleCard(),
+      closingCard: timeline.closingCard || defaultClosingCard(),
+      persistTimeline: false,
+    });
+    let md = fs.readFileSync(STAGE_README, "utf8");
+    md = labelDemoLink(md, duration);
+    fs.writeFileSync(STAGE_README, md);
+    publishStaging(outMp4, null);
+  } finally {
+    await browser.close();
+  }
+}
+
+// ---- RESTYLE path -----------------------------------------------------------
+if (RESTYLE) {
+  await restyleFromLatest();
+  process.exit(0);
 }
 
 // ---- Recording --------------------------------------------------------------
@@ -669,7 +732,6 @@ try {
   await connectBtn.waitFor({ timeout: 30000 });
   await pollUntil(() => connectBtn.isEnabled(), { timeout: 15000, label: "discoverable machines" });
   scene({
-    kind: "caption",
     step: 1,
     title: "Connect the computers",
     body: "Choose which machines join the workspace.",
@@ -697,15 +759,13 @@ try {
 
   // Step 2 — Live fleet
   scene({
-    kind: "caption",
     step: 2,
     title: "See every screen live",
-    body: "Each computer is a real desktop with its own agent.",
+    body: "Each computer holds different data — notes, web access, or numbers.",
   });
   await holdReadable(3600);
   await shot(page, "hero.png");
 
-  // Optional stills (not narrated): one desktop + customize, taken quickly.
   if (!VIDEO_ONLY) {
     await page.locator('[aria-label="Open node-1 remote desktop"]').click({ timeout: 10000 });
     await waiting(() => sleep(1200));
@@ -717,16 +777,15 @@ try {
     await shot(page, "feature-harness.png");
   }
 
-  // Step 3 — Plan the job
+  // Step 3 — Plan the job (say what is being asked)
   await page.click('[data-testid="nav-automations"]');
   await page.locator('[data-testid="run-pipeline"]').waitFor({ timeout: 10000 });
   scene({
-    kind: "caption",
     step: 3,
-    title: "Plan the job",
-    body: "Research, notes, and numbers — each on the right machine.",
+    title: "Ask for one briefing",
+    body: "Internal status, Q3 numbers, and AI-agent market news — split across three computers.",
   });
-  await holdReadable();
+  await holdReadable(3800);
   await shot(page, "feature-canvas.png");
 
   // Step 4 — Everyone works
@@ -735,42 +794,53 @@ try {
   const pipeline = await nextTask("pipeline", beforePipeline);
   await waitForNodesBusy(pipeline, { timeout: 30000 });
   scene({
-    kind: "caption",
     step: 4,
     title: "Everyone works together",
-    body: "The director starts the job. All three machines run at once.",
+    body: "The orchestrator starts the job. All three machines run at once.",
   });
   await holdReadable(2800);
   await shot(page, "feature-running.png");
 
-  // Step 5 — Real browser with results
+  // Step 5 — Real browser with results (not the Bing homepage)
   await waiting(() =>
     pollUntil(
       () => {
         assertHealthy(pipeline);
         if (readNodeFile(containers["node-2"], "findings.md").trim()) {
-          throw new Error("The browser finished before a page loaded on node-2");
+          throw new Error("The browser finished before a results page loaded on node-2");
         }
-        return dockerHasChrome(containers["node-2"]) && browserLoaded(containers["node-2"]);
+        return dockerHasChrome(containers["node-2"]) && browserShowingResults(containers["node-2"]);
       },
-      { timeout: 120000, every: 300, label: "a loaded browser page on node-2" },
+      { timeout: 120000, every: 300, label: "search results on node-2" },
     ),
   );
   await page.locator('[aria-label="Open node-2 remote desktop"]').click({ timeout: 10000 });
   scene({
-    kind: "caption",
     step: 5,
     title: "One machine browses the web",
-    body: "A real browser opens on that computer — you can see the page.",
+    body: "A real browser opens on that computer — you can see the results.",
   });
-  await sleep(2200);
-  if (!browserLoaded(containers["node-2"])) throw new Error("Browser closed before the screenshot");
+  await sleep(1500);
+  if (!browserShowingResults(containers["node-2"])) {
+    throw new Error("Browser left the results page before the screenshot");
+  }
   await shot(page, "feature-browser.png");
-  await holdReadable(1800);
+  await holdReadable(4200); // long enough to read the page
+  if (!dockerHasChrome(containers["node-2"])) {
+    throw new Error("Browser closed before we left the remote desktop");
+  }
   await page.keyboard.press("Escape");
-  await sleep(400);
+  await sleep(500);
 
-  // Step 6 — One briefing (gentle zoom toward the chat)
+  // Caption that matches the fleet view while the briefing is still cooking.
+  scene({
+    step: 5,
+    title: "The other machines keep working",
+    body: "One searches files, one runs the numbers, while the browser finishes.",
+  });
+  await holdReadable(2500);
+
+  // Step 6 — One briefing
   await waiting(() => waitForBriefing(pipeline));
   for (const [id, f] of [
     ["node-1", "answer.md"],
@@ -783,21 +853,17 @@ try {
     throw new Error("The browser on node-2 found no search results");
   }
   scene({
-    kind: "caption",
     step: 6,
     title: "One clear answer",
-    body: "The director turns every machine’s work into a single briefing.",
-    focus: { x: 1180, y: 36, w: 400, h: 920 },
-    zoom: 1.2,
+    body: "The orchestrator turns every machine’s work into a single briefing.",
   });
   await holdReadable(3800);
   await shot(page, "feature-synthesis.png");
 
-  // Step 7 — Split a dataset
+  // Step 7 — Second example: split a dataset
   scene({
-    kind: "caption",
     step: 7,
-    title: "Share a dataset across the fleet",
+    title: "Another example: share a dataset",
     body: "Each machine works on its own piece, then the results come back together.",
   });
   await page.locator('[data-testid="node-select"]').first().selectOption("train");
@@ -817,14 +883,10 @@ try {
     const missing = NODE_IDS.filter((id) => !hasStats(containers[id]));
     if (missing.length) throw new Error(`No stats.json from ${missing.join(", ")}`);
   });
-  // Brief beat on the finished training briefing before the closing card.
   scene({
-    kind: "caption",
     step: 7,
     title: "The pieces add up",
-    body: "The director combines every machine’s numbers into one model.",
-    focus: { x: 1180, y: 36, w: 400, h: 920 },
-    zoom: 1.18,
+    body: "The orchestrator combines every machine’s numbers into one model.",
   });
   await holdReadable(2800);
 } catch (err) {
@@ -844,7 +906,14 @@ if (exitCode !== 0) {
 }
 
 try {
-  const { duration, outMp4 } = await composeVideo(browser, webm, endedMs);
+  const { duration, outMp4 } = await composeVideo(browser, webm, {
+    durationMs: endedMs,
+    marks: speedMarks,
+    sceneList: scenes,
+    titleCard: defaultTitleCard(),
+    closingCard: defaultClosingCard(),
+    persistTimeline: true,
+  });
   await browser.close();
 
   let md = fs.readFileSync(STAGE_README, "utf8");
