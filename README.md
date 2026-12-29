@@ -17,7 +17,7 @@
   see what each agent is doing, and folds the partial results into a single briefing.
 </p>
 
-<h3 align="center"><a href="#getting-started"><ins>Getting started</ins></a> · <a href="docs/media/demo-short.mp4">Watch the ~50-second demo</a></h3>
+<h3 align="center"><a href="#getting-started"><ins>Getting started</ins></a> · <a href="docs/media/demo-short.mp4">Watch the ~60-second demo</a></h3>
 
 <p align="center">
   <img src="docs/assets/hero.png" alt="Fleet view with three live Linux desktops and the orchestrator chat" width="960" />
@@ -65,7 +65,7 @@ You can also target one node by name.
 
 </td>
 <td width="50%">
-  <img src="docs/assets/feature-running.png" alt="Three nodes running in parallel with worker cards, and the orchestrator log showing the pipeline" width="100%" />
+  <img src="docs/assets/feature-running.png" alt="node-1 and node-3 working on their local files while the orchestrator logs the pipeline" width="100%" />
 </td>
 </tr>
 <tr>
@@ -92,6 +92,7 @@ The canvas web-research step does not call a search API. It launches a headed Ch
 </td>
 <td width="50%">
 <!-- PORTFOLIO_SHOT_BROWSER -->
+  <img src="docs/assets/feature-browser.png" alt="node-2's tile shows a headed Chromium open on a web page while the other nodes work" width="100%" />
 <!-- /PORTFOLIO_SHOT_BROWSER -->
 </td>
 </tr>
@@ -107,6 +108,7 @@ The orchestrator sums the stats into an exact least-squares fit — the same slo
 </td>
 <td width="50%">
 <!-- PORTFOLIO_SHOT_TRAINING -->
+  <img src="docs/assets/feature-training.png" alt="Train mode: nodes computing sufficient statistics on shard.csv while the orchestrator narrates sharding" width="100%" />
 <!-- /PORTFOLIO_SHOT_TRAINING -->
 </td>
 </tr>
