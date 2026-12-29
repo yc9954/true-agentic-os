@@ -171,7 +171,7 @@ function browserTitle(container) {
 
 /** True once Bing has left the homepage for a results page or a clicked article. */
 function browserShowingResults(container) {
-  const title = browserTitle(container);
+  const title = browserTitle(container).replace(/\s+[-–—]\s+(Google Chrome for Testing|Chromium|Google Chrome)$/i, "").trim();
   if (!title) return false;
   // Homepage / empty states from agent-browse.mjs (Bing → type → results → click).
   if (/^(about:blank|Untitled|New Tab|Chromium)$/i.test(title)) return false;
@@ -825,10 +825,9 @@ try {
     throw new Error("Browser left the results page before the screenshot");
   }
   await shot(page, "feature-browser.png");
-  await holdReadable(4200); // long enough to read the page
-  if (!dockerHasChrome(containers["node-2"])) {
-    throw new Error("Browser closed before we left the remote desktop");
-  }
+  // Stay on the results until the browser is about to close.
+  const shownAt = Date.now();
+  while (Date.now() - shownAt < 5000 && !readNodeFile(containers["node-2"], "findings.md").trim()) await sleep(200);
   await page.keyboard.press("Escape");
   await sleep(500);
 
