@@ -2,7 +2,7 @@
 SHELL := /bin/bash
 IMAGE ?= $(or $(TAO_IMAGE),tao-desktop:latest)
 
-.PHONY: help setup image creds fleet-up fleet-down fleet-status ui orchestrator dev typecheck demo clean
+.PHONY: help setup image creds fleet-up fleet-down fleet-status ui orchestrator dev typecheck demo portfolio-demo clean
 
 help: ## list targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -48,6 +48,13 @@ typecheck: ## tsc --noEmit for both packages
 
 demo: ## record the short demo with Playwright (needs a running orchestrator + fleet)
 	cd demo && npx playwright install chromium && npm run record
+
+portfolio-demo: ## English portfolio demo + README screenshots (needs orchestrator + provisioned fleet + ffmpeg)
+	@command -v docker >/dev/null || { echo "docker is required"; exit 1; }
+	@command -v ffmpeg >/dev/null && command -v ffprobe >/dev/null || { echo "ffmpeg and ffprobe are required to write docs/media/demo-short.mp4"; exit 1; }
+	@test -n "$$(docker ps -aq --filter name=tao-desk- 2>/dev/null)" || { echo "No tao-desk-* containers (even powered off). Run: make image && make fleet-up"; exit 1; }
+	@curl -sf -o /dev/null "$(or $(BASE),http://127.0.0.1:4000)/" || { echo "Orchestrator not reachable at $(or $(BASE),http://127.0.0.1:4000). Start it with: make orchestrator"; exit 1; }
+	cd demo && npx playwright install chromium && BASE="$(or $(BASE),http://127.0.0.1:4000)" npm run record:portfolio
 
 clean: ## remove build output
 	rm -rf ui/dist orchestrator/dist

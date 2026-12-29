@@ -1,7 +1,7 @@
 <h1 align="center">True Agentic OS</h1>
 
 <p align="center">
-  <a href="https://github.com/yc9954/true-agentic-os"><img src="https://img.shields.io/github/stars/yc9954/true-agentic-os?style=flat&amp;label=%E2%98%85&amp;color=2DD4BF" alt="GitHub stars" /></a>
+  <img src="https://img.shields.io/badge/1st%20Place-Cursor%20Hackathon%20Seoul-2DD4BF?style=flat" alt="1st Place, Cursor Hackathon Seoul" />
   <a href="https://github.com/yc9954/true-agentic-os/actions/workflows/ci.yml"><img src="https://github.com/yc9954/true-agentic-os/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <img src="https://img.shields.io/badge/Claude%20Code-on%20every%20node-2DD4BF?style=flat" alt="Claude Code on every node" />
   <img src="https://img.shields.io/badge/Linux%20desktops-over%20noVNC-4493F8?style=flat" alt="Linux desktops over noVNC" />
@@ -10,16 +10,17 @@
 </p>
 
 <p align="center">
-  <strong>One orchestrator. A fleet of real machines. Every agent works on a screen you can watch.</strong><br/>
-  True Agentic OS is a desktop-style web app in which one orchestrator runs Claude Code across a fleet of<br/>
-  independent Linux machines, routes each task to the machine that holds the right data or hardware,<br/>
-  streams every desktop live into one window, and synthesizes the partial results into a single briefing.
+  <strong>1st Place, Cursor Hackathon Seoul</strong> (June 2026) — built solo.<br/><br/>
+  <strong>A prototype that turns a fleet of real Linux machines into one agent workspace you can watch.</strong><br/>
+  True Agentic OS is a desktop-style web app: one orchestrator runs <em>Claude Code</em> on each machine,
+  keeps work with the machine that holds the data (or a shard of it), streams every desktop live so you can
+  see what each agent is doing, and folds the partial results into a single briefing.
 </p>
 
-<h3 align="center"><a href="#getting-started"><ins>Getting started</ins></a> · <a href="docs/media/demo-short.mp4">Watch the 60-second demo</a></h3>
+<h3 align="center"><a href="#getting-started"><ins>Getting started</ins></a> · <a href="docs/media/demo-short.mp4">Watch the ~50-second demo</a></h3>
 
 <p align="center">
-  <img src="docs/assets/hero.png" alt="Three live Linux desktops tiled in the fleet view, each running Claude Code, with the orchestrator chat on the right" width="960" />
+  <img src="docs/assets/hero.png" alt="Fleet view with three live Linux desktops and the orchestrator chat" width="960" />
 </p>
 
 ## Features
@@ -30,13 +31,13 @@
 
 ### Machines, not chat tabs
 
-Each node is a real Linux desktop: wallpaper, panel, a terminal running Claude Code, and its own workspace. The fleet view tiles every desktop tmux-style and streams them live over noVNC.
+Each node is a real Linux desktop: wallpaper, panel, a terminal running Claude Code, and its own workspace. The fleet view tiles every desktop and streams them live over noVNC.
 
 Click a tile to open that machine full-screen and talk to its agent directly.
 
 </td>
 <td width="50%">
-  <img src="docs/assets/feature-desktop.png" alt="One node's desktop opened full-screen: the Claude Code terminal, a mission window, and a workspace listing" width="100%" />
+  <img src="docs/assets/feature-desktop.png" alt="One node's desktop opened full-screen: Claude Code terminal, mission window, and workspace listing" width="100%" />
 </td>
 </tr>
 <tr>
@@ -44,13 +45,13 @@ Click a tile to open that machine full-screen and talk to its agent directly.
 
 ### Connect a fleet, power it on
 
-Pick the machines to bring into the OS. Connecting powers each one on; the orchestrator then discovers what it holds and shows its screen as soon as the desktop is up.
+Pick the machines to bring into the OS. Connecting powers each one on; the orchestrator discovers what it holds and shows its screen as soon as the desktop is up.
 
 Add a machine by name or address and it is provisioned as a new node with its own noVNC port.
 
 </td>
 <td width="50%">
-  <img src="docs/assets/feature-connect.png" alt="The Connect your fleet dialog listing node-1, node-2 and node-3 with cores, RAM and GPU" width="100%" />
+  <img src="docs/assets/feature-connect.png" alt="Connect your fleet dialog listing node-1, node-2, and node-3 with cores, RAM, and GPU" width="100%" />
 </td>
 </tr>
 <tr>
@@ -58,13 +59,13 @@ Add a machine by name or address and it is provisioned as a new node with its ow
 
 ### Routing by data and hardware
 
-A deterministic router, not a model, decides placement. `Auto` picks the idle machine whose capabilities match (a training prompt goes to the node with a GPU). `Distribute` asks the orchestrator to inspect every node's local files and plan one tailored sub-task per machine. `All agents` broadcasts.
+A deterministic router — not a model — decides placement. `Auto` picks the idle machine whose capabilities match (a training prompt goes to the node that declares a GPU). `Distribute` inspects each node's local files and plans one sub-task per machine. `All agents` broadcasts.
 
 You can also target one node by name.
 
 </td>
 <td width="50%">
-  <img src="docs/assets/feature-running.png" alt="Three nodes running in parallel with worker cards, and the orchestrator log showing the pipeline it is running" width="100%" />
+  <img src="docs/assets/feature-running.png" alt="Three nodes running in parallel with worker cards, and the orchestrator log showing the pipeline" width="100%" />
 </td>
 </tr>
 <tr>
@@ -72,13 +73,13 @@ You can also target one node by name.
 
 ### Assemble the distribution on a canvas
 
-The Automations view is a node-based editor. Drop `Web Research`, `File Search`, `Data Analysis`, `Distributed Train` or `Custom Step` blocks, pick the machine each runs on, wire them into `Synthesize`, and hit **Run on fleet**.
+The Automations view is a node-based editor. Drop `Web Research`, `File Search`, `Data Analysis`, `Distributed Train`, or `Custom Step` blocks, pick the machine each runs on, wire them into `Synthesize`, and hit **Run on fleet**.
 
 The wiring you drew is the wiring that runs.
 
 </td>
 <td width="50%">
-  <img src="docs/assets/feature-canvas.png" alt="The Automations canvas: Goal → Inspect Fleet → Web Research / File Search / Data Analysis → Synthesize → Answer" width="100%" />
+  <img src="docs/assets/feature-canvas.png" alt="Automations canvas: Goal → Inspect Fleet → Web Research / File Search / Data Analysis → Synthesize → Answer" width="100%" />
 </td>
 </tr>
 <tr>
@@ -86,25 +87,27 @@ The wiring you drew is the wiring that runs.
 
 ### A real browser on a real screen
 
-The web-research step does not call a search API. It launches a headed Chromium on that node's desktop, types the query, opens the top result, and writes `findings.md` with titles, snippets and source URLs. You watch it happen in the tile.
+The canvas web-research step does not call a search API. It launches a headed Chromium on that node's desktop, types the query, opens results, and writes `findings.md` with titles, snippets, and source URLs. You watch it happen in the tile.
 
 </td>
 <td width="50%">
-  <img src="docs/assets/feature-training.png" alt="node-2 with Chromium open on Bing while node-1 and node-3 run Python in their terminals" width="100%" />
+<!-- PORTFOLIO_SHOT_BROWSER -->
+<!-- /PORTFOLIO_SHOT_BROWSER -->
 </td>
 </tr>
 <tr>
 <td width="50%" valign="middle">
 
-### Distributed training without moving the data
+### Distributed training by sharding
 
-`Train` mode finds the node that holds `dataset.csv`, shards the rows across the fleet, has every node compute sufficient statistics on its own shard with Python, and combines them into an exact least-squares model.
+`Train` mode finds the node that holds `dataset.csv`, reads it on the orchestrator, shards the rows round-robin, and writes a `shard.csv` onto each online node. Every node computes sufficient statistics (`n, sum_x, sum_y, sum_xy, sum_xx`) on its own shard with Python and returns only those five numbers as `stats.json`.
 
-The raw data never leaves the machine it started on. Only five numbers per node travel back.
+The orchestrator sums the stats into an exact least-squares fit — the same slope and intercept you would get from training on the full CSV. The original file stays on the holder; what moves are the shards outbound and the small statistics inbound.
 
 </td>
 <td width="50%">
-  <img src="docs/assets/feature-synthesis.png" alt="After all nodes finish, the orchestrator writes a synthesized briefing in the chat" width="100%" />
+<!-- PORTFOLIO_SHOT_TRAINING -->
+<!-- /PORTFOLIO_SHOT_TRAINING -->
 </td>
 </tr>
 <tr>
@@ -112,24 +115,24 @@ The raw data never leaves the machine it started on. Only five numbers per node 
 
 ### An AgentOS harness you can edit
 
-Hooks, agent presets, skill packs and guardrails are not cosmetic. Enabled items are injected into every worker prompt before dispatch. The harness builder writes real hook scripts and skill/agent markdown into `.tao/harness/` from the UI.
+Hooks, agent presets, skill packs, and guardrails are not cosmetic. Enabled items are injected into every worker prompt before dispatch. The harness builder writes real hook scripts and skill/agent markdown into `.tao/harness/` from the UI.
 
 Routing profile and briefing language (English or Korean) live here too.
 
 </td>
 <td width="50%">
-  <img src="docs/assets/feature-harness.png" alt="The AgentOS harness panel: local harness builder, routing profile, and lifecycle hooks" width="100%" />
+  <img src="docs/assets/feature-harness.png" alt="AgentOS harness panel: local harness builder, routing profile, and lifecycle hooks" width="100%" />
 </td>
 </tr>
 </table>
 
 **Also included**
 
-- **Live orchestrator narration**: planning, sharding decisions and the final synthesis stream token-by-token into the chat from the host's own `claude`.
+- **Live orchestrator narration**: planning, sharding decisions, and the final synthesis stream token-by-token into the chat from the host's own `claude`.
 - **Precise completion detection**: pipeline steps finish when their output file (`findings.md`, `answer.md`, `analysis.md`, `stats.json`) actually appears; free-form tasks use a change-then-quiet heuristic with a hard timeout.
 - **Seeded roles**: node-1 holds team docs and a dataset, node-2 is the web-research station, node-3 holds regional metrics. Each desktop shows a mission window describing what it is for.
-- **Playwright demo scripts** in `demo/` that drive the UI, capture stills and record the videos in `docs/media/`.
-- **Everything bound to loopback by default**: the API, the WebSocket stream and every noVNC port.
+- **Playwright demo scripts** in `demo/` that drive the UI, capture stills, and record the videos in `docs/media/`.
+- **Everything bound to loopback by default**: the API, the WebSocket stream, and every noVNC port.
 
 ---
 
@@ -150,7 +153,7 @@ UI (React, Tailwind, React Flow) ──REST / WebSocket──▶ Orchestrator (N
 ```
 
 1. **Connect.** The UI lists every discoverable machine. Connecting starts the container; the orchestrator polls Docker until the Claude terminal window exists, then flips the tile from "powering on" to the live screen.
-2. **Route.** `POST /api/tasks` goes through `router.ts`: capability filter, idle-only, least-loaded, deterministic tie-break. Distribute, Train and canvas pipelines take their own paths in `server.ts`.
+2. **Route.** `POST /api/tasks` goes through `router.ts`: capability filter, idle-only, least-loaded, deterministic tie-break. Distribute, Train, and canvas pipelines take their own paths in `server.ts`.
 3. **Dispatch.** A task is typed into the node's on-screen Claude Code terminal with `xdotool`, preceded by the active harness preamble. The work is visible on the desktop because that is where it runs.
 4. **Watch.** A per-node watcher polls the workspace over `docker exec` and marks the node done when the expected artifact lands.
 5. **Synthesize.** The orchestrator reads each node's newest file, and the host `claude` writes one briefing in the configured language.
@@ -190,7 +193,7 @@ With the defaults on, every dispatched prompt is prefixed with one paragraph tha
 
 **Prerequisites**
 
-- Docker with a reachable socket (Docker Desktop, Colima and OrbStack are auto-detected) and the `docker` CLI on `PATH`.
+- Docker with a reachable socket (Docker Desktop, Colima, and OrbStack are auto-detected) and the `docker` CLI on `PATH`.
 - Node 22+ and npm.
 - Claude Code installed and logged in on the host (`claude` on `PATH`). The orchestrator uses it for planning and synthesis, and its OAuth credentials are what the nodes run with.
 
@@ -242,10 +245,11 @@ Automations → Run the pre-wired Web Research + File Search + Data Analysis pip
 ```bash
 make typecheck                 # tsc --noEmit in orchestrator/ and ui/
 npm --prefix ui run build      # typecheck + vite build → ui/dist
-make demo                      # Playwright: drives the UI and records docs/media-style clips
+make demo                      # Playwright short demo (needs a running orchestrator + fleet)
+make portfolio-demo            # maintainers: English demo video + README screenshots
 ```
 
-CI runs the orchestrator typecheck, the UI build and a no-push Docker build of the node image. See [`.github/workflows/ci.yml`](.github/workflows/ci.yml). There is no test suite yet; the demo scripts in `demo/` (`verify.mjs`, `run-short-demo.mjs`) double as end-to-end checks against a live fleet.
+CI runs the orchestrator typecheck, the UI build, and a no-push Docker build of the node image. See [`.github/workflows/ci.yml`](.github/workflows/ci.yml). There is no test suite yet; the demo scripts in `demo/` (`verify.mjs`, `run-short-demo.mjs`, `run-portfolio-demo.mjs`) double as end-to-end checks against a live fleet.
 
 ---
 
@@ -253,7 +257,7 @@ CI runs the orchestrator typecheck, the UI build and a no-push Docker build of t
 
 | View | What it does |
 | --- | --- |
-| **Connect** | Lists discoverable machines with declared cores, RAM and GPU. Add one by address; connect to power them on. |
+| **Connect** | Lists discoverable machines with declared cores, RAM, and GPU. Add one by address; connect to power them on. |
 | **Fleet** | Every desktop tiled live, a collaboration strip showing who is working on what, and the orchestrator chat with the mode picker (`Auto`, `Distribute`, `Train`, `All agents`, or a node). |
 | **Remote desktop** | One node full-screen with a direct chat to that agent only. `Esc` closes. |
 | **Automations** | The canvas. Goal → Inspect Fleet → operation blocks → Synthesize → Answer. Each block picks its machine and takes an optional custom instruction. |
@@ -269,9 +273,9 @@ CI runs the orchestrator typecheck, the UI build and a no-push Docker build of t
 | `ui/` | Vite + React SPA. `App.tsx` (fleet view, chat, remote desktop), `Automations.tsx` (React Flow canvas), `Customize.tsx` (harness), `useFleet.ts` (WebSocket state). |
 | `node-desktop/` | The `tao-desktop` image: Dockerfile, `desktop-entrypoint.sh` (boots Xvnc, openbox, the Claude terminal, seeds roles), `agent-browse.mjs` (visible Chromium search), noVNC `clean.html`, wallpapers. |
 | `scripts/fleet-desktop.sh` | `up` / `down` / `status` / `restart` for the three demo nodes. |
-| `demo/` | Playwright scripts: `run-short-demo.mjs`, `run-demo.mjs`, `run-korean-demo.mjs`, `capture-ppt-scenes.mjs`, `verify.mjs`. |
+| `demo/` | Playwright scripts: `run-portfolio-demo.mjs`, `run-short-demo.mjs`, `run-demo.mjs`, `run-korean-demo.mjs`, `capture-ppt-scenes.mjs`, `verify.mjs`. |
 | `docs/` | README assets and the recorded demo clips. |
-| `.tao/harness/` | Where the Customize builder writes hooks, skills and agent presets (contents git-ignored). |
+| `.tao/harness/` | Where the Customize builder writes hooks, skills, and agent presets (contents git-ignored). |
 | `Makefile`, `.env.example` | One-command workflows and every configurable value. |
 
 ---
@@ -280,9 +284,9 @@ CI runs the orchestrator typecheck, the UI build and a no-push Docker build of t
 
 Stated plainly, because the distinction matters for anyone reading the code.
 
-**Working today.** Three-node desktop fleet in Docker; live noVNC tiles and full-screen focus; Auto, manual, broadcast, Distribute, Train and canvas-pipeline dispatch; harness injection and the harness builder; visible Chromium web research; exact distributed least-squares training; streamed planning and synthesis in English or Korean; machines added through the UI survive an orchestrator restart.
+**Working today.** Three-node desktop fleet in Docker; live noVNC tiles and full-screen focus; Auto, manual, broadcast, Distribute, Train, and canvas-pipeline dispatch; harness injection and the harness builder; visible Chromium web research; exact distributed least-squares training; streamed planning and synthesis in English or Korean; machines added through the UI survive an orchestrator restart.
 
-**Simulated on purpose.** The nodes are containers on one host. Cores, RAM and the GPU are *declared* values in `config.ts` so the router has something to reason about; nothing is measured. The three roles and their local files are seeded by the entrypoint. "Training" is linear regression on a 30-row CSV, chosen because the sufficient statistics make the distributed result provably exact.
+**Simulated on purpose.** The nodes are containers on one host. Cores, RAM, and the GPU are *declared* values in `config.ts` so the router has something to reason about; nothing is measured. The three roles and their local files are seeded by the entrypoint. "Training" is linear regression on a 30-row CSV, chosen because the sufficient statistics make the distributed result provably exact.
 
 **Security posture.** Every node runs Claude Code with `--dangerously-skip-permissions`, the desktops have no VNC password, and the API has no authentication. That is why everything binds to loopback by default and the WebSocket rejects cross-origin connections. Do not expose the ports beyond a trusted network. All nodes share one copy of your OAuth credentials; concurrent token refreshes can race, and an API key is the more robust option for a longer-lived fleet. Web findings are untrusted text that flows into the synthesis prompt.
 
