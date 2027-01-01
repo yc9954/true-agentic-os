@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "record": "node run-short-demo.mjs",
+    "record:portfolio": "node run-portfolio-demo.mjs",
     "record:full": "node run-demo.mjs",
     "record:ko": "node run-korean-demo.mjs",
     "scenes": "node capture-ppt-scenes.mjs",
